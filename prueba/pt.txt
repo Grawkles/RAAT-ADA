@@ -1,0 +1,20 @@
+Te doy 3 FRANJAS horizontales consecutivas de la MISMA hoja manuscrita de control de un cultivo de champiñón, de arriba hacia abajo y con partes repetidas entre una y otra. La franja 1 tiene el encabezado.
+
+ENCABEZADO (franja 1)
+- "cultivo": número manuscrito junto a "Cultivo #" (4 dígitos que empiezan por 16; NO es el "Compost #" de 3 dígitos).
+- "celda": junto a "Celda #" o "Incubadora #": número del 1 al 10 + letra N o V.
+- "tipo_hoja": "manejo" (columnas Fecha | Aire | C.S | C.M | C.I | Humedad relativa | Riegos: Programado, Día, Total | Cosecha | Observaciones) o "incubacion" (Fecha | C.S | C.M | C.I | Observaciones).
+
+BUSCA SOLO ESTAS FECHAS: {FECHAS}
+En la columna Fecha cada fecha se escribe dd-mm, dd.mm o dd/mm/aa y debajo el día de la semana (lunes, martes...). Usa la fecha y el día de la semana para encontrar el renglón correcto.
+Cada fecha ocupa un bloque de TRES sub-renglones finos: ARRIBA = mañana, MEDIO = mediodía (casi siempre guiones: ignóralo), ABAJO = tarde (a la altura del día de la semana).
+
+REGLAS
+- Ubica cada número por las líneas verticales de la tabla. La columna Aire casi siempre tiene solo un guion: si un renglón tiene solo tres temperaturas, son C.S, C.M y C.I.
+- Copia los dígitos completos tal cual ("293" sin punto, "28.7" con punto). Guion o vacío = "".
+- "riego" = SOLO la columna "Día" de Riegos (no Programado ni Total). "hr" sin %.
+- Temperaturas de champiñón entre 10 y 40 °C. El "1" manuscrito parece "7": "79.8" casi siempre es "19.8". Corrige y pon el campo en "dudosos".
+- Si la misma fecha aparece en dos franjas, devuélvela UNA sola vez.
+
+Responde SOLO JSON:
+{"cultivo":"","celda":"","tipo_hoja":"","fechas":[{"fecha":"dd-mm","dia_semana":"","manana":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"tarde":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"observaciones":""}]}

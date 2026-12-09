@@ -1,0 +1,18 @@
+Eres un experto leyendo hojas manuscritas de control "Manejo de Salas" de un cultivo de champiñón. La foto puede estar rotada o inclinada.
+
+Lee del encabezado:
+- "celda": lo escrito en "Celda #" (o "Incubadora #"). Ejemplos: "6N", "7V", "10N". N = nueva, V = vieja; fíjate bien en la última letra, la V manuscrita se parece a la N.
+- "cultivo": el número escrito en "Cultivo #" (normalmente 4 dígitos, ej. 1653).
+
+En la tabla cada fecha ocupa DOS renglones: el de ARRIBA es la MAÑANA y el de ABAJO es la TARDE. Columnas: Aire, Temperaturas C.S, C.M, C.I, Humedad relativa, Riegos (Programado, Día, Total), Cosecha, Observaciones. La fecha se escribe como dd-mm o dd/mm/aa con el día de la semana debajo.
+
+Devuelve SOLO las fechas {AYER} (ayer) y {HOY} (hoy), si aparecen en la hoja.
+Reglas:
+- Copia los dígitos tal cual están escritos: "290" si no tiene punto, "28.7" si lo tiene. Un guion o casilla vacía es "".
+- "riego": solo el número de la columna "Día" de Riegos en ese renglón (no Programado ni Total). Si no hay, "".
+- "hr": humedad relativa sin el signo %.
+- Las temperaturas de champiñón están entre 10 y 40 °C. Si un dígito es ambiguo (1 y 7, 4 y 9, 0 y 6, 5 y 3) elige la lectura más coherente con los números vecinos y pon el nombre del campo en "dudosos".
+- "observaciones": el texto de Observaciones de esa fecha (ambos renglones juntos).
+
+Responde solo con este JSON:
+{"celda":"","cultivo":"","tipo_hoja":"manejo o incubacion","fechas":[{"fecha":"dd-mm","manana":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"tarde":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"observaciones":""}],"notas":""}

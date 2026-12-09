@@ -1,0 +1,26 @@
+{
+  "_nota": "Respuesta correcta leída a mano de las fotos de referencia. null = no se evalúa (ilegible o ambiguo). Valores normalizados (290 -> 29.0).",
+  "191": { "celda": "7V", "cultivo": "1658", "fechas": {
+    "23-11": { "manana": { "cs": 23, "cm": 22.1, "ci": 22.9 } } } },
+  "192": { "celda": "7N", "cultivo": "1658", "fechas": {
+    "21-11": { "manana": { "cs": 28.6, "cm": 28.8, "ci": 27.8 }, "tarde": { "cs": 28.7, "cm": 29.2, "ci": 28.0 } },
+    "22-11": { "manana": { "cs": 27.5, "cm": 29.5, "ci": 27 }, "tarde": { "cs": 28.7, "cm": 30.7, "ci": 27.5 } } } },
+  "193": { "celda": "2V", "cultivo": "1648", "fechas": {
+    "21-11": { "manana": { "cs": 18.8, "cm": 19.2, "ci": 18.8 }, "tarde": { "cs": 20.1, "cm": 19.8, "ci": 20.4 } },
+    "22-11": { "manana": { "cs": 19.7, "cm": 19.8, "ci": 19.9 }, "tarde": { "cs": 20.8, "cm": 20.7, "ci": 19.7 } } } },
+  "194": { "celda": "3V", "cultivo": "1660", "fechas": {
+    "22-11": { "manana": { "cs": 28.8, "cm": 29, "ci": 26.7 }, "tarde": { "cs": 28.7, "cm": 28.5, "ci": 27.6 } },
+    "23-11": { "manana": { "cs": 28.8, "cm": 28.3, "ci": 28.6 } } } },
+  "195": { "celda": "4V", "cultivo": "1656", "fechas": {
+    "22-11": { "manana": { "cs": 29.7, "cm": 29.5, "ci": 28.2 }, "tarde": { "cs": 29, "cm": 28.8, "ci": 28.1 } },
+    "23-11": { "manana": { "cs": 28.3, "cm": 28.5, "ci": 28.4 } } } },
+  "197": { "celda": "6V", "cultivo": "1650", "fechas": {
+    "21-11": { "manana": { "aire": 17.5, "cs": 19.6, "cm": 19.9, "ci": 20.0 }, "tarde": { "cs": 22.3, "cm": 21.4, "ci": 22.6 } },
+    "22-11": { "manana": { "cs": 20.5, "cm": 20.8, "ci": 20.5 }, "tarde": { "cs": 20.9, "cm": 20.6, "ci": 20.3 } } } },
+  "205": { "celda": "6N", "cultivo": "1653", "fechas": {
+    "19-11": { "manana": { "aire": 25, "cs": 29.3, "cm": 28.9, "ci": 26.9, "hr": 83 }, "tarde": { "aire": 24, "cs": 27.9, "cm": 27.0, "ci": 26.2, "hr": 100 } },
+    "20-11": { "manana": { "aire": 26, "cs": 30.2, "cm": 29.3, "ci": 26.7, "hr": 100 }, "tarde": { "aire": null, "cs": 30.5, "cm": 30.5, "ci": 27.0, "hr": 100 } } } },
+  "210": { "celda": "2N", "cultivo": "1651", "fechas": {
+    "22-11": { "manana": { "aire": 18.5, "cs": 19.9, "cm": 19.8, "ci": 19.6, "hr": 96 }, "tarde": { "aire": 20, "cs": 20.4, "cm": 19.8, "ci": 19.7, "hr": 97 } },
+    "23-11": { "manana": { "aire": 19, "cs": 20.1, "cm": 19.6, "ci": 19.9, "hr": 96 } } } }
+}

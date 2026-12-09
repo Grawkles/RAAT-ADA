@@ -1,0 +1,26 @@
+# Compilación
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+# Local de cada PC (ruta del Android SDK)
+local.properties
+# Claves: NUNCA en el repo (se leen al compilar desde C:\atools)
+groq*.txt
+gemini*.txt
+*.keystore
+*.jks
+# Pruebas: fotos de hojas y resultados (datos de la finca)
+prueba/bandas/
+prueba/derechas/
+prueba/recortes/
+prueba/reducidas/
+prueba/tiles/
+prueba/tiras/
+prueba/sim/
+prueba/*.txt
+!prueba/p*.txt
+prueba/resultado_*.json
+.idea/
+*.iml

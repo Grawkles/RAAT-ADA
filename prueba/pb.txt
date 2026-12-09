@@ -1,0 +1,5 @@
+Foto de una hoja manuscrita de control de un cultivo de champiñón (puede estar girada).
+1) Lee el encabezado: "cultivo" = número manuscrito junto a "Cultivo #" (4 dígitos, empieza por 16; NO es "Compost #"). "celda" = junto a "Celda #" o "Incubadora #": número 1-10 + letra N o V.
+2) Ubica en la tabla los renglones de las fechas {AYER} y {HOY} (columna Fecha, escrita dd-mm o dd/mm/aa con el día de la semana).
+Da la caja que encierra SOLO esos renglones (de ambas fechas, de la columna Fecha hasta la columna Observaciones), en coordenadas relativas 0-1000 de la imagen: [x1,y1,x2,y2].
+Responde solo JSON: {"cultivo":"","celda":"","tipo_hoja":"manejo|incubacion","girada":"no|90_horario|90_antihorario|180","bbox_filas":[x1,y1,x2,y2]}

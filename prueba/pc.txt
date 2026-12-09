@@ -1,0 +1,4 @@
+Esta imagen es un recorte de una hoja manuscrita de control de un cultivo de champiñón. Columnas de izquierda a derecha: Fecha | Aire | C.S | C.M | C.I | Humedad relativa | Riego Programado | Riego Día | Riego Total | Cosecha Día | Cosecha Total | Observaciones.
+Cada fecha ocupa TRES sub-renglones finos: ARRIBA = mañana, MEDIO = mediodía (casi siempre solo guiones, ignóralo), ABAJO = tarde.
+Copia los dígitos tal cual ("293" si no tiene punto). Guion o vacío = "". Temperaturas entre 10 y 40 °C.
+Responde solo JSON: {"fechas":[{"fecha":"dd-mm","manana":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":""},"tarde":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":""}}]}

@@ -1,0 +1,21 @@
+Te doy DOS imágenes de la misma hoja manuscrita de control de un cultivo de champiñón:
+- IMAGEN 1: la hoja completa. Úsala SOLO para el encabezado.
+- IMAGEN 2: un recorte ampliado con los renglones de las fechas a registrar. Lee TODOS los números de la IMAGEN 2.
+
+ENCABEZADO (imagen 1)
+- "cultivo": número manuscrito junto a "Cultivo #" (arriba a la izquierda, junto al logo). 4 dígitos que empiezan por 16 (ej. 1653). NO es el "Compost #" (3 dígitos, ej. 330).
+- "celda": junto a "Celda #" o "Incubadora #": número del 1 al 10 + letra N o V (ej. "6N", "7V", "10N"). La letra solo puede ser N o V.
+- "tipo_hoja": "manejo" si tiene columnas Aire, C.S, C.M, C.I, Humedad relativa, Riegos (Programado, Día, Total), Cosecha, Observaciones; "incubacion" si solo tiene C.S, C.M, C.I y Observaciones.
+
+RENGLONES (imagen 2)
+- Cada fecha ocupa un bloque de TRES sub-renglones finos: ARRIBA = mañana, MEDIO = mediodía (casi siempre guiones: ignóralo), ABAJO = tarde. A veces solo tiene datos el de arriba.
+- La fecha (dd-mm, dd.mm o dd/mm/aa) se escribe arriba del bloque y el día de la semana (lunes, martes...) abajo, en el MISMO bloque: el día de la semana NO es una fecha nueva. Los números junto al día de la semana son la TARDE de esa misma fecha.
+- Copia los dígitos tal cual: "293" si no tiene punto, "28.7" si lo tiene. Guion o vacío = "".
+- Riegos tiene tres columnas en este orden: Programado, Día, Total. "riego" es SOLO el número de la columna del medio ("Día"); el número de "Programado" (justo después de Humedad) NO se copia.
+- "hr": humedad relativa sin el signo %.
+- Las temperaturas (aire, C.S, C.M, C.I) de champiñón están entre 10 y 40 °C. El "1" manuscrito suele parecer "7": un valor como "79.8" o "78.5" casi siempre es "19.8" o "18.5". Corrige así y pon el campo en "dudosos". Igual con 4/9, 0/6, 3/5 y 2/7.
+- "observaciones": texto de Observaciones de esa fecha.
+
+Las fechas que importan son {AYER} (ayer) y {HOY} (hoy); incluye todas las que veas en la imagen 2.
+Responde SOLO con este JSON:
+{"cultivo":"","celda":"","tipo_hoja":"","fechas":[{"fecha":"dd-mm","manana":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"tarde":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"observaciones":""}],"notas":""}

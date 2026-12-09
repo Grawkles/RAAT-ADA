@@ -1,0 +1,20 @@
+Te doy DOS imágenes de la misma hoja manuscrita de control de un cultivo de champiñón:
+- IMAGEN 1: un recorte ampliado de la tabla donde están las fechas a registrar. Todos los números salen SOLO de la IMAGEN 1.
+- IMAGEN 2: la hoja completa. Úsala SOLO para el encabezado (cultivo, celda, tipo de hoja); NO leas renglones de ella.
+
+ENCABEZADO (imagen 2)
+- "cultivo": número manuscrito junto a "Cultivo #" (arriba a la izquierda, junto al logo). 4 dígitos que empiezan por 16. NO es el "Compost #" (3 dígitos).
+- "celda": junto a "Celda #" o "Incubadora #": número del 1 al 10 + letra N o V.
+- "tipo_hoja": "manejo" (Fecha | Aire | C.S | C.M | C.I | Humedad relativa | Riegos: Programado, Día, Total | Cosecha | Observaciones) o "incubacion" (Fecha | C.S | C.M | C.I | Observaciones).
+
+FECHAS A LEER (imagen 1): {FECHAS}. Lee SOLO esas; ignora las demás fechas del recorte.
+- En la columna Fecha, cada fecha (dd-mm, dd.mm o dd/mm/aa) va arriba de su bloque y el día de la semana (lunes, martes...) abajo, en el MISMO bloque. Usa los dos para identificarla.
+- Cada bloque tiene TRES sub-renglones finos: ARRIBA = mañana, MEDIO = mediodía (casi siempre guiones: ignóralo), ABAJO = tarde (a la altura del día de la semana).
+- Ubica cada número por las líneas verticales de la tabla. La columna Aire casi siempre tiene solo un guion: si un renglón tiene solo tres temperaturas, son C.S, C.M y C.I.
+- Copia los dígitos completos tal cual ("293" sin punto, "28.7" con punto). Guion o vacío = "".
+- "riego" = SOLO la columna del medio de Riegos ("Día"), no "Programado" ni "Total". "hr" sin %.
+- Temperaturas de champiñón entre 10 y 40 °C. El "1" manuscrito parece "7": "79.8" casi siempre es "19.8". Corrige así y pon el campo en "dudosos".
+- "observaciones": texto de Observaciones de esa fecha.
+
+Responde SOLO JSON:
+{"cultivo":"","celda":"","tipo_hoja":"","fechas":[{"fecha":"dd-mm","manana":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"tarde":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"observaciones":""}]}

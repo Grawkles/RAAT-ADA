@@ -1,0 +1,20 @@
+Te doy DOS imágenes de la misma hoja manuscrita de control de un cultivo de champiñón:
+- IMAGEN 1: la hoja completa (puede estar girada). Úsala SOLO para el encabezado.
+- IMAGEN 2: un recorte ampliado con los renglones de las fechas a registrar. Lee TODOS los números de la IMAGEN 2.
+
+ENCABEZADO (imagen 1)
+- "cultivo": número manuscrito junto a "Cultivo #" (arriba a la izquierda, junto al logo). 4 dígitos que empiezan por 16 (ej. 1653). NO es el "Compost #" (3 dígitos, ej. 330).
+- "celda": junto a "Celda #" o "Incubadora #": número del 1 al 10 + letra N o V (ej. "6N", "7V", "10N"). La letra solo puede ser N o V.
+- "tipo_hoja": "manejo" si tiene columnas Aire, C.S, C.M, C.I, Humedad relativa, Riegos (Programado, Día, Total), Cosecha, Observaciones; "incubacion" si solo tiene C.S, C.M, C.I y Observaciones.
+
+RENGLONES (imagen 2)
+- Cada fecha ocupa TRES sub-renglones finos: ARRIBA = mañana, MEDIO = mediodía (casi siempre guiones: ignóralo), ABAJO = tarde. A veces la fecha solo tiene datos en el de arriba.
+- La fecha se escribe dd-mm, dd.mm o dd/mm/aa, con el día de la semana debajo.
+- Copia los dígitos tal cual: "293" si no tiene punto, "28.7" si lo tiene. Guion o vacío = "".
+- "riego": SOLO el número de la columna "Día" de Riegos (no "Programado" ni "Total"). "hr": humedad sin %.
+- Las temperaturas (aire, C.S, C.M, C.I) de champiñón están entre 10 y 40 °C. El "1" manuscrito suele parecer "7": un valor como "79.8" o "78.5" casi siempre es "19.8" o "18.5". Corrige así y pon el campo en "dudosos". Igual con 4/9, 0/6, 3/5.
+- "observaciones": texto de Observaciones de esa fecha.
+
+Las fechas que importan son {AYER} y {HOY}; incluye todas las que veas en la imagen 2.
+Responde SOLO JSON:
+{"cultivo":"","celda":"","tipo_hoja":"","fechas":[{"fecha":"dd-mm","manana":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"tarde":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"observaciones":""}],"notas":""}

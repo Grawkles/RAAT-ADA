@@ -1,0 +1,5 @@
+Este es un recorte de una tabla manuscrita de control de un cultivo de champiñón. Columnas de izquierda a derecha: {COLUMNAS}.
+En la columna Fecha, cada fecha (dd-mm, dd.mm o dd/mm/aa) va arriba de su bloque y el día de la semana (lunes, martes...) abajo, en el MISMO bloque. Cada bloque tiene TRES sub-renglones finos: ARRIBA = mañana, MEDIO = mediodía (casi siempre guiones: ignóralo), ABAJO = tarde.
+Lee TODAS las fechas cuyo bloque se vea COMPLETO en el recorte (con su etiqueta de fecha visible). Ignora bloques cortados por el borde.
+Reglas: ubica cada número por las líneas verticales; Aire casi siempre es guion (si un renglón tiene solo tres temperaturas son C.S, C.M y C.I). Copia los dígitos completos tal cual ("293" sin punto). Guion o vacío = "". "riego" = solo la columna "Día" de Riegos. "hr" sin %. Temperaturas entre 10 y 40 °C; el "1" manuscrito parece "7" ("79.8" es "19.8"): corrige y marca en "dudosos".
+Responde SOLO JSON: {"fechas":[{"fecha":"dd-mm","dia_semana":"","manana":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"tarde":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"observaciones":""}]}

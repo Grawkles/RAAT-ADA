@@ -1,0 +1,4 @@
+Foto de una hoja manuscrita de control de un cultivo de champiñón (tabla con una columna "Fecha" a la izquierda).
+Busca en la columna Fecha estas fechas: {FECHAS}. Cada fecha se escribe dd-mm o dd/mm/aa y debajo el día de la semana; su bloque de renglones va desde la línea horizontal que está encima de la fecha hasta la que está debajo del día de la semana.
+Para cada fecha da la posición vertical de su bloque en coordenadas relativas de 0 a 1000 (0 = borde superior de la imagen, 1000 = borde inferior).
+Responde solo JSON: {"bloques":[{"fecha":"dd-mm","y1":0,"y2":0}]}
