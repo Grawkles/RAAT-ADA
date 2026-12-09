@@ -8,6 +8,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -29,7 +31,7 @@ class Gemini(private val apiKey: String, private val modelo: String) {
 
     /** Renglones marcados a mano: primero el recorte (números) y después la hoja (encabezado). */
     fun leerRecorte(jpegRecorte: ByteArray, jpegHoja: ByteArray, dias: List<LocalDate>, ejemplos: String): LecturaHoja =
-        consultar(Groq.promptManual(dias), listOf(jpegRecorte, jpegHoja), ejemplos)
+        consultar(promptManual(dias), listOf(jpegRecorte, jpegHoja), ejemplos)
 
     private fun consultar(prompt: String, imagenes: List<ByteArray>, ejemplos: String): LecturaHoja {
         val texto = prompt + if (ejemplos.isBlank()) "" else
@@ -51,7 +53,7 @@ class Gemini(private val apiKey: String, private val modelo: String) {
             celda = o.optString("celda").trim(),
             cultivo = o.optString("cultivo").trim(),
             tipoHoja = o.optString("tipo_hoja"),
-            fechas = Groq.fechasDe(o),
+            fechas = fechasDe(o),
             notas = o.optString("notas"),
         )
     }
@@ -106,6 +108,33 @@ class Gemini(private val apiKey: String, private val modelo: String) {
     }
 
     companion object {
+        private fun dm(d: LocalDate) = "%02d-%02d".format(d.dayOfMonth, d.monthValue)
+        private fun diaSemana(d: LocalDate) = d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("es", "CO"))
+        private fun listaFechas(dias: List<LocalDate>) = dias.joinToString(", ") { "${dm(it)} (${diaSemana(it)})" }
+
+        private const val REGLAS = """
+- En la columna Fecha, cada fecha (dd-mm, dd.mm o dd/mm/aa) va arriba de su bloque y el día de la semana (lunes, martes...) abajo, en el MISMO bloque: el día de la semana NO es una fecha nueva.
+- Cada bloque tiene TRES sub-renglones finos: ARRIBA = mañana, MEDIO = mediodía (casi siempre guiones: ignóralo), ABAJO = tarde (a la altura del día de la semana). A veces solo tiene datos el de arriba.
+- Ubica cada número por las líneas verticales de la tabla, no por el orden en que aparecen. La columna Aire casi siempre tiene solo un guion: si un renglón tiene solo tres temperaturas, son C.S, C.M y C.I (Aire queda "").
+- Copia el número COMPLETO de cada casilla tal cual ("293" si no tiene punto, "28.7" si lo tiene). Guion o vacío = "".
+- "riego" = SOLO la columna "Día" de Riegos (la del medio), no "Programado" ni "Total". "hr" = humedad relativa sin %.
+- En hojas de incubación no hay Aire, Humedad ni Riegos: deja "aire", "hr" y "riego" en "".
+- Temperaturas de champiñón entre 10 y 40 °C. El "1" manuscrito suele parecer "7": "79.8" casi siempre es "19.8". Corrige así y pon el campo en "dudosos". Igual con 4/9, 0/6, 3/5 y 2/7.
+- "observaciones": texto de Observaciones de esa fecha."""
+
+        private const val JSON_FECHAS =
+            """"fechas":[{"fecha":"dd-mm","dia_semana":"","manana":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"tarde":{"aire":"","cs":"","cm":"","ci":"","hr":"","riego":"","dudosos":[]},"observaciones":""}]"""
+
+        private fun promptManual(dias: List<LocalDate>) = """
+Te doy DOS imágenes de la misma hoja manuscrita de control de un cultivo de champiñón:
+- IMAGEN 1: un recorte ampliado con los renglones a registrar. Todos los números y fechas salen SOLO de la IMAGEN 1.
+- IMAGEN 2: la hoja completa. Úsala SOLO para el encabezado; NO leas renglones de ella.
+Encabezado (imagen 2): "cultivo" = número manuscrito junto a "Cultivo #" (4 dígitos que empiezan por 16; NO es el "Compost #"). "celda" = junto a "Celda #" o "Incubadora #": número del 1 al 10 + letra N o V. "tipo_hoja" = "manejo" o "incubacion".
+Fechas que interesan: ${listaFechas(dias)}.
+$REGLAS
+Responde SOLO JSON: {"cultivo":"","celda":"","tipo_hoja":"",$JSON_FECHAS,"notas":""}
+""".trim()
+
         fun prompt(dias: List<LocalDate>) = """
 Foto de una hoja manuscrita de control "Manejo de Salas" de un cultivo de champiñón. Puede estar girada.
 
@@ -114,7 +143,7 @@ ENCABEZADO
 - "celda": junto a "Celda #" o "Incubadora #": número del 1 al 10 + letra N o V (ej. "6N", "7V", "10N").
 - "tipo_hoja": "manejo" (columnas Fecha | Aire | C.S | C.M | C.I | Humedad relativa | Riegos: Programado, Día, Total | Cosecha | Observaciones) o "incubacion" (Fecha | C.S | C.M | C.I | Observaciones).
 
-LEE SOLO ESTAS FECHAS: ${Groq.listaFechas(dias)}
+LEE SOLO ESTAS FECHAS: ${listaFechas(dias)}
 - En la columna Fecha, cada fecha (dd-mm, dd.mm o dd/mm/aa) va arriba de su bloque y el día de la semana abajo, en el MISMO bloque.
 - Cada bloque tiene TRES sub-renglones finos: ARRIBA = mañana, MEDIO = mediodía (casi siempre guiones: ignóralo), ABAJO = tarde.
 - Ubica cada número por las líneas de la tabla. La columna Aire casi siempre tiene solo un guion: si un renglón tiene solo tres temperaturas, son C.S, C.M y C.I.

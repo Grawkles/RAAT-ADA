@@ -59,6 +59,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // ---------- Paleta RAAT ----------
 object C {
@@ -81,10 +86,19 @@ object C {
 
 class MainActivity : ComponentActivity() {
     private val logica: Logica by viewModels()
+    private val actualizador: Actualizador by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) recibirCompartido(intent)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    actualizador.consultar()
+                    delay(60 * 60_000L)
+                }
+            }
+        }
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(
@@ -93,7 +107,7 @@ class MainActivity : ComponentActivity() {
                     secondaryContainer = C.VerdeSuave,
                 ),
             ) {
-                Surface(Modifier.fillMaxSize(), color = C.Fondo) { App(logica) }
+                Surface(Modifier.fillMaxSize(), color = C.Fondo) { App(logica, actualizador, lifecycle) }
             }
         }
     }
@@ -119,7 +133,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun App(l: Logica) {
+fun App(l: Logica, actualizador: Actualizador, lifecycle: Lifecycle) {
     val ctx = LocalContext.current
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         if (ok) l.fotoTomada()
@@ -135,13 +149,16 @@ fun App(l: Logica) {
     }
 
     androidx.activity.compose.BackHandler(enabled = l.puedeVolver()) { l.volver() }
+    if (l.pantalla in setOf(Pantalla.INICIO, Pantalla.CONFIG, Pantalla.LISTO)) {
+        AvisoActualizacion(actualizador, lifecycle)
+    }
     Column(Modifier.fillMaxSize()) {
         BarraSuperior(l)
         val paso = pasoActual(l)
         if (paso > 0) Progreso(paso)
         Box(Modifier.weight(1f).navigationBarsPadding().imePadding()) {
             when (l.pantalla) {
-                Pantalla.CONFIG -> Config(l)
+                Pantalla.CONFIG -> Config(l, actualizador)
                 Pantalla.INICIO -> Inicio(l, ::abrirCamara)
                 Pantalla.ANALIZANDO, Pantalla.ENVIANDO -> Cargando(l)
                 Pantalla.DIAS -> ElegirDias(l)
@@ -301,7 +318,7 @@ fun Etiqueta(texto: String, color: Color, fondo: Color) {
 
 // ---------- Configuración ----------
 @Composable
-fun Config(l: Logica) {
+fun Config(l: Logica, actualizador: Actualizador) {
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Tarjeta(Modifier.widthIn(max = 640.dp).padding(24.dp)) {
             Text("Configuración", fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -310,16 +327,12 @@ fun Config(l: Logica) {
             Text("En la finca: http://192.168.0.150  ·  Por Tailscale: http://100.98.168.27", fontSize = 13.sp, color = C.Gris)
             Campo(l.usuario, { l.usuario = it }, "Usuario del módulo Tablet")
             Campo(l.clave, { l.clave = it }, "Contraseña", oculto = true)
-            if (l.claveIncluida) {
-                Text("La lectura con IA (Groq) ya viene configurada en la app.", color = C.Verde, fontSize = 15.sp)
-            } else {
-                Campo(l.groqKey, { l.groqKey = it }, "Clave de API de Groq", oculto = true)
-            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BotonSecundario("Probar conexión", Modifier.weight(1f)) { l.probarConexion() }
                 BotonGrande("Guardar", Modifier.weight(1f), enabled = l.configCompleta()) { l.guardarConfig() }
             }
             if (l.mensaje.isNotBlank()) Text(l.mensaje, fontSize = 16.sp)
+            AjustesActualizacion(actualizador)
         }
     }
 }

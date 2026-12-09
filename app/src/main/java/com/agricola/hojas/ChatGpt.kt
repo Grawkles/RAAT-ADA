@@ -48,7 +48,7 @@ Responde ÚNICAMENTE con este JSON, dentro de un solo bloque de código, sin nin
         val arr = o.optJSONArray("hojas") ?: return listOf(leer(texto))
         val hojas = (0 until arr.length()).mapNotNull { i ->
             val h = arr.optJSONObject(i) ?: return@mapNotNull null
-            LecturaHoja(h.optString("celda").trim(), h.optString("cultivo").trim(), h.optString("tipo_hoja"), Groq.fechasDe(h), "")
+            LecturaHoja(h.optString("celda").trim(), h.optString("cultivo").trim(), h.optString("tipo_hoja"), fechasDe(h), "")
         }.filter { it.fechas.isNotEmpty() }
         if (hojas.isEmpty()) throw Exception("La respuesta no trae ninguna hoja con datos.")
         return hojas
@@ -70,7 +70,7 @@ Responde ÚNICAMENTE con este JSON, dentro de un solo bloque de código, sin nin
             celda = o.optString("celda").trim(),
             cultivo = o.optString("cultivo").trim(),
             tipoHoja = o.optString("tipo_hoja"),
-            fechas = Groq.fechasDe(o),
+            fechas = fechasDe(o),
             notas = "",
         )
         if (l.fechas.isEmpty()) throw Exception("La respuesta no trae ninguna fecha con datos.")

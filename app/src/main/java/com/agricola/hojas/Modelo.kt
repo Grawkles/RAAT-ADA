@@ -1,5 +1,7 @@
 package com.agricola.hojas
 
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.LocalDate
 
 /** Campos de un turno, en el mismo orden que la hoja y que SIIADA. */
@@ -129,4 +131,36 @@ fun revisar(campo: String, valor: String, dudoso: Boolean, anterior: String?): R
 fun mismoNumero(a: String?, b: String?): Boolean {
     val x = a?.trim()?.toDoubleOrNull(); val y = b?.trim()?.toDoubleOrNull()
     return if (x != null && y != null) x == y else (a ?: "").trim() == (b ?: "").trim()
+}
+
+internal fun fechasDe(o: JSONObject): List<LecturaFecha> {
+    val fechas = o.optJSONArray("fechas") ?: JSONArray()
+    return (0 until fechas.length()).mapNotNull {
+        val f = fechas.optJSONObject(it) ?: return@mapNotNull null
+        LecturaFecha(
+            fecha = f.optString("fecha"),
+            manana = turno(f.optJSONObject("manana")),
+            tarde = turno(f.optJSONObject("tarde")),
+            observaciones = f.optString("observaciones").trim(),
+        )
+    }
+}
+
+private fun turno(o: JSONObject?): LecturaTurno {
+    if (o == null) return LecturaTurno()
+    val dud = o.optJSONArray("dudosos")
+    val v = CAMPOS.associateWith { normalizar(it, o.optString(it)) }.toMutableMap()
+    val dudosos = (if (dud == null) emptySet() else (0 until dud.length()).map { dud.optString(it) }.toSet()).toMutableSet()
+    // Corrimiento de columnas: si la IA llenó Aire, C.S y C.M pero dejó C.I vacío,
+    // casi seguro leyó C.S/C.M/C.I corridos una columna (Aire suele ir con guion).
+    if (v["ci"].isNullOrBlank() && !v["aire"].isNullOrBlank() && !v["cs"].isNullOrBlank() && !v["cm"].isNullOrBlank()) {
+        v["ci"] = v["cm"]!!; v["cm"] = v["cs"]!!; v["cs"] = v["aire"]!!; v["aire"] = ""
+        dudosos.addAll(listOf("cs", "cm", "ci"))
+    }
+    // "1" manuscrito leído como "7": 79.8 -> 19.8 (en champiñón no hay 70 °C).
+    for (c in CAMPOS_TEMP) {
+        val n = v[c]?.toDoubleOrNull() ?: continue
+        if (n >= 70 && n < 80) { v[c] = "1" + v[c]!!.substring(1); dudosos.add(c) }
+    }
+    return LecturaTurno(valores = v, dudosos = dudosos)
 }

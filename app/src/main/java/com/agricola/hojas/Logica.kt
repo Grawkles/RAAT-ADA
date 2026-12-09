@@ -115,8 +115,6 @@ class Logica(app: Application) : AndroidViewModel(app) {
     var servidor by mutableStateOf(prefs.getString("servidor", "http://192.168.0.150") ?: "")
     var usuario by mutableStateOf(prefs.getString("usuario", "") ?: "")
     var clave by mutableStateOf(prefs.getString("clave", "") ?: "")
-    var groqKey by mutableStateOf(prefs.getString("groq", "") ?: "")
-    var modelo by mutableStateOf(prefs.getString("modelo", "qwen/qwen3.8-27b") ?: "")
 
     var pantalla by mutableStateOf(if (configCompleta()) Pantalla.INICIO else Pantalla.CONFIG)
     var mensaje by mutableStateOf("")
@@ -140,6 +138,9 @@ class Logica(app: Application) : AndroidViewModel(app) {
     var envioPendiente by mutableStateOf(false)
 
     init {
+        if (prefs.contains("groq") || prefs.contains("modelo")) {
+            prefs.edit().remove("groq").remove("modelo").apply()
+        }
         // Si quedó algo sin enviar (p. ej. se cayó internet), se programa el envío automático.
         if (memoria.pendientes().isNotEmpty()) Envios.programar(app)
         // Se hace después de crear todo (Dispatchers.Main encola, no ejecuta en el acto).
@@ -151,17 +152,13 @@ class Logica(app: Application) : AndroidViewModel(app) {
     /** Columnas que se muestran en la tabla (las que la hoja sí tiene). */
     var columnas by mutableStateOf(CAMPOS)
 
-    /** Clave efectiva: SIEMPRE la incluida en el APK; la escrita en Configuración solo si el APK no trae una. */
-    fun claveGroq() = BuildConfig.GROQ_KEY.ifBlank { groqKey.trim() }
-    val claveIncluida = BuildConfig.GROQ_KEY.isNotBlank()
-
-    fun configCompleta() = servidor.isNotBlank() && usuario.isNotBlank() && clave.isNotBlank() && claveGroq().isNotBlank()
+    fun configCompleta() = servidor.isNotBlank() && usuario.isNotBlank() && clave.isNotBlank()
 
     fun archivoFoto(): File = File(getApplication<Application>().cacheDir, "fotos/hoja.jpg").also { it.parentFile?.mkdirs() }
 
     fun guardarConfig() {
         prefs.edit().putString("servidor", servidor.trim()).putString("usuario", usuario.trim())
-            .putString("clave", clave).putString("groq", groqKey.trim()).putString("modelo", modelo.trim()).apply()
+            .putString("clave", clave).apply()
         siiada = null
         pantalla = Pantalla.INICIO
     }
@@ -356,8 +353,13 @@ class Logica(app: Application) : AndroidViewModel(app) {
 
     private fun avisar(t: String) { viewModelScope.launch(Dispatchers.Main) { mensaje = t } }
 
-    private fun nuevoGroq() = Groq(claveGroq(), modelo.trim()).apply {
-        alEsperar = { s -> avisar("Límite de uso de la IA: esperando $s segundos...") }
+    private fun lectorGemini(): Gemini {
+        check(BuildConfig.GEMINI_KEY.isNotBlank()) {
+            "Para leer la hoja, vuelve al inicio y ábrela con ChatGPT."
+        }
+        return Gemini(BuildConfig.GEMINI_KEY, BuildConfig.GEMINI_MODELO).apply {
+            alEsperar = { s -> avisar(if (s == 0) "La IA está ocupada: probando con otro modelo..." else "La IA está ocupada: reintentando en $s segundos...") }
+        }
     }
 
     /** Se llama cuando la cámara devolvió la foto: se prepara y se pregunta qué días registrar. */
@@ -383,12 +385,6 @@ class Logica(app: Application) : AndroidViewModel(app) {
         fotoHoja = rotar(b, 90)
     }
 
-    /**
-     * Lectura automática de los días elegidos:
-     *  1) la IA mira la hoja completa: encabezado, si está girada y dónde quedan más o menos esas fechas;
-     *  2) esa zona se corta en franjas finas (así la IA lee bien cada número) y se leen;
-     *  3) de lo leído se toman solo los días elegidos (si una fecha sale en dos franjas, gana la más completa).
-     */
     fun leerDias() {
         if (modoChatGPT) {
             val l = lectura ?: return
@@ -407,51 +403,9 @@ class Logica(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val ejemplos = memoria.ejemplosParaIA()
-                if (BuildConfig.GEMINI_KEY.isNotBlank()) {
-                    // Gemini lee la hoja completa en una sola consulta.
-                    mensaje = "Leyendo la hoja con IA (Gemini)..."
-                    val gemini = Gemini(BuildConfig.GEMINI_KEY, BuildConfig.GEMINI_MODELO).apply {
-                        alEsperar = { s -> avisar(if (s == 0) "La IA está ocupada: probando con otro modelo..." else "La IA está ocupada: reintentando en $s segundos...") }
-                    }
-                    val l = withContext(Dispatchers.IO) { gemini.leerHoja(jpeg(hoja0, 3000), dias, ejemplos) }
-                    foto = hoja0
-                    lectura = l
-                    continuarConSala(l)
-                    return@launch
-                }
-                val groq = nuevoGroq()
-                val (l, zona) = withContext(Dispatchers.IO) {
-                    var hoja = hoja0
-                    var u = groq.ubicar(jpeg(hoja, 2000), dias)
-                    if (u.giro != 0) {
-                        hoja = rotar(hoja, u.giro)
-                        val derecha = hoja
-                        viewModelScope.launch(Dispatchers.Main) { fotoHoja = derecha }
-                        avisar("Hoja enderezada. Buscando los días...")
-                        u = groq.ubicar(jpeg(hoja, 2000), dias).let { it.copy(cultivo = it.cultivo.ifBlank { u.cultivo }, celda = it.celda.ifBlank { u.celda }) }
-                    }
-                    // Zona aproximada de las fechas elegidas, con margen (la ubicación de la IA no es exacta).
-                    val (z1, z2) = if (u.bloques.isEmpty()) 100 to 1000 else
-                        (u.bloques.minOf { it.first } - 120).coerceAtLeast(0) to (u.bloques.maxOf { it.second } + 120).coerceAtMost(1000)
-                    val leidas = mutableListOf<LecturaFecha>()
-                    fun leerZona(a: Int, b: Int, etiqueta: String) {
-                        val franjas = franjas(a, b)
-                        franjas.forEachIndexed { i, (y1, y2) ->
-                            avisar("$etiqueta: parte ${i + 1} de ${franjas.size}...")
-                            val f = cortarFranja(hoja, y1, y2)
-                            leidas += groq.leerFranja(jpeg(f, 2000), u.tipoHoja, ejemplos)
-                        }
-                    }
-                    leerZona(z1, z2, "Leyendo los días elegidos")
-                    // Si falta algún día, se revisa el resto de la tabla.
-                    if (dias.any { d -> leidas.none { coincideFecha(it.fecha, d) } } && (z1 > 100 || z2 < 1000)) {
-                        if (z1 > 100) leerZona(100, z1 + 60, "Buscando los días que faltan")
-                        if (z2 < 1000 && dias.any { d -> leidas.none { coincideFecha(it.fecha, d) } }) leerZona(z2 - 60, 1000, "Buscando los días que faltan")
-                    }
-                    val elegidas = dias.mapNotNull { d -> leidas.filter { coincideFecha(it.fecha, d) }.maxByOrNull { puntaje(it) } }
-                    LecturaHoja(u.celda, u.cultivo, u.tipoHoja, elegidas, "") to cortarFranja(hoja, z1, z2)
-                }
-                foto = zona
+                mensaje = "Leyendo la hoja con IA (Gemini)..."
+                val l = withContext(Dispatchers.IO) { lectorGemini().leerHoja(jpeg(hoja0, 3000), dias, ejemplos) }
+                foto = hoja0
                 lectura = l
                 continuarConSala(l)
             } catch (e: Exception) {
@@ -480,13 +434,7 @@ class Logica(app: Application) : AndroidViewModel(app) {
                 foto = recorte
                 val ejemplos = memoria.ejemplosParaIA()
                 val l = withContext(Dispatchers.IO) {
-                    if (BuildConfig.GEMINI_KEY.isNotBlank()) {
-                        Gemini(BuildConfig.GEMINI_KEY, BuildConfig.GEMINI_MODELO).apply {
-                            alEsperar = { s -> avisar(if (s == 0) "La IA está ocupada: probando con otro modelo..." else "La IA está ocupada: reintentando en $s segundos...") }
-                        }.leerRecorte(jpegRecorte, jpegHoja, dias, ejemplos)
-                    } else {
-                        nuevoGroq().leerHoja(jpegHoja, jpegRecorte, dias, ejemplos)
-                    }
+                    lectorGemini().leerRecorte(jpegRecorte, jpegHoja, dias, ejemplos)
                 }
                 lectura = l
                 continuarConSala(l)
@@ -827,28 +775,6 @@ class Logica(app: Application) : AndroidViewModel(app) {
         fun rotar(b: Bitmap, grados: Int): Bitmap =
             Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(grados.toFloat()) }, true)
 
-        /** Franjas de 150/1000 de alto, avanzando de a 100 (se solapan), que cubren a..b. */
-        fun franjas(a: Int, b: Int): List<Pair<Int, Int>> {
-            val r = mutableListOf<Pair<Int, Int>>()
-            var y = a.coerceIn(0, 850)
-            while (true) {
-                val y2 = minOf(y + 150, 1000)
-                r.add(y to y2)
-                if (y2 >= b || y2 >= 1000) break
-                y += 100
-            }
-            return r
-        }
-
-        fun cortarFranja(b: Bitmap, y1: Int, y2: Int): Bitmap {
-            val a = (b.height * y1 / 1000).coerceIn(0, b.height - 1)
-            val h = (b.height * (y2 - y1) / 1000).coerceIn(1, b.height - a)
-            return Bitmap.createBitmap(b, 0, a, b.width, h)
-        }
-
-        /** Qué tan completa es una lectura (para elegir entre franjas repetidas). */
-        fun puntaje(f: LecturaFecha) = (f.manana.valores.values + f.tarde.valores.values).count { it.isNotBlank() }
-
         /** Carga la foto girada según EXIF, con el lado mayor de máx. 3000 px. */
         fun cargarFoto(f: File): Bitmap {
             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -868,7 +794,7 @@ class Logica(app: Application) : AndroidViewModel(app) {
             return Bitmap.createBitmap(bmp0, 0, 0, bmp0.width, bmp0.height, m, true)
         }
 
-        /** JPEG con el lado mayor de máx. [maximo] px (límite de tamaño de Groq). */
+        /** JPEG con el lado mayor de máx. [maximo] px. */
         fun jpeg(b: Bitmap, maximo: Int): ByteArray {
             val e = minOf(1f, maximo.toFloat() / maxOf(b.width, b.height))
             val r = if (e < 1f) Bitmap.createScaledBitmap(b, (b.width * e).toInt(), (b.height * e).toInt(), true) else b

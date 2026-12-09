@@ -24,3 +24,6 @@ prueba/*.txt
 prueba/resultado_*.json
 .idea/
 *.iml
+
+# Respaldos extraidos de tablets (contienen config con credenciales)
+respaldo-tablet/
