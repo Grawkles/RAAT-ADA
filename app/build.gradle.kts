@@ -2,6 +2,13 @@
 val geminiKey: String = file("C:/atools/gemini.txt").let { if (it.exists()) it.readText().trim() else "" }
 val geminiModelo: String = file("C:/atools/gemini_modelo.txt").let { if (it.exists()) it.readText().trim() else "gemini-2.5-flash" }
 
+// Firma propia y FIJA de RAAT (C:\atools, fuera del repo). Con la misma clave
+// en cada compilación, Android permite actualizar la app sin desinstalarla.
+// Si el keystore no está en este PC, se usa la firma debug normal (no rompe la build).
+val raatKeystore = file("C:/atools/raat-release.jks")
+val raatPassFile = file("C:/atools/raat-keystore-pass.txt")
+val raatPass: String? = if (raatKeystore.exists() && raatPassFile.exists()) raatPassFile.readText().trim() else null
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -20,8 +27,27 @@ android {
         buildConfigField("String", "GEMINI_KEY", "\"${geminiKey.replace("\"", "")}\"")
         buildConfigField("String", "GEMINI_MODELO", "\"${geminiModelo.replace("\"", "")}\"")
     }
+    signingConfigs {
+        if (raatPass != null) {
+            create("raat") {
+                storeFile = raatKeystore
+                storePassword = raatPass
+                keyAlias = "raat"
+                keyPassword = raatPass
+            }
+        }
+    }
     buildTypes {
-        release { isMinifyEnabled = false }
+        // La misma firma fija para debug y release: así cualquier APK actualiza
+        // sobre otro sin "No se instaló la app". Fallback a firma debug si no hay keystore.
+        val raatSigning = signingConfigs.findByName("raat")
+        release {
+            isMinifyEnabled = false
+            if (raatSigning != null) signingConfig = raatSigning
+        }
+        debug {
+            if (raatSigning != null) signingConfig = raatSigning
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
